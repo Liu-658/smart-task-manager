@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>智能任务管理系统</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f6fa;
+    --card: #ffffff;
+    --text: #1f2430;
+    --muted: #8b93a7;
+    --line: #e8ebf2;
+    --primary: #4c6fff;
+    --primary-dark: #3556e0;
+    --high: #ff5c5c;
+    --mid: #ffa426;
+    --low: #2bb673;
+  }
+  body {
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(180deg, #eef1fb 0%, var(--bg) 40%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 40px 16px;
+    display: flex;
+    justify-content: center;
+  }
+  .wrap { width: 100%; max-width: 680px; }
+
+  header { margin-bottom: 22px; }
+  header h1 { font-size: 26px; letter-spacing: 1px; }
+  header p { color: var(--muted); font-size: 13px; margin-top: 8px; }
+
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(31, 36, 48, 0.06);
+    padding: 20px;
+  }
+
+  /* 添加区 */
+  .adder { display: flex; gap: 10px; flex-wrap: wrap; }
+  .adder input[type="text"] {
+    flex: 1 1 220px;
+    min-width: 160px;
+    height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .adder input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(76,111,255,.12); }
+  select {
+    height: 44px;
+    padding: 0 10px;
+    font-size: 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    outline: none;
+    cursor: pointer;
+  }
+  button.add {
+    height: 44px;
+    padding: 0 22px;
+    border: none;
+    border-radius: 10px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+  }
+  button.add:hover { background: var(--primary-dark); }
+  button.add:active { transform: scale(.97); }
+  button.add:disabled { background: #b9c4e8; cursor: not-allowed; }
+
+  /* 统计 + 筛选 */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 20px 0 6px;
+  }
+  .stats { color: var(--muted); font-size: 13px; }
+  .stats b { color: var(--text); }
+  .filters { display: flex; gap: 8px; }
+  .filters button {
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .filters button:hover { color: var(--text); }
+  .filters button.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* 列表 */
+  ul#list { list-style: none; margin-top: 14px; }
+  li.task {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    margin-bottom: 10px;
+    background: #fff;
+    transition: background .2s, border-color .2s;
+    animation: fadeIn .25s ease;
+  }
+  li.task:hover { background: #fbfcff; border-color: #dfe4f3; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+  .check {
+    width: 20px; height: 20px; flex: 0 0 20px;
+    border-radius: 50%;
+    border: 2px solid #cfd6e6;
+    background: #fff;
+    cursor: pointer;
+    position: relative;
+    transition: all .2s;
+  }
+  .check:hover { border-color: var(--primary); }
+  li.done .check { background: var(--primary); border-color: var(--primary); }
+  li.done .check::after {
+    content: ""; position: absolute; left: 5px; top: 1px;
+    width: 5px; height: 10px;
+    border: 2px solid #fff; border-top: 0; border-left: 0;
+    transform: rotate(45deg);
+  }
+
+  .title { flex: 1; font-size: 15px; line-height: 1.5; word-break: break-word; }
+  li.done .title { text-decoration: line-through; color: var(--muted); }
+
+  .badge {
+    flex: 0 0 auto;
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .badge.高 { color: var(--high); background: rgba(255,92,92,.1); }
+  .badge.中 { color: var(--mid); background: rgba(255,164,38,.12); }
+  .badge.低 { color: var(--low); background: rgba(43,182,115,.12); }
+
+  .del {
+    flex: 0 0 auto;
+    border: none; background: transparent;
+    color: #c3c9d8;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+    transition: color .2s, background .2s;
+  }
+  .del:hover { color: var(--high); background: rgba(255,92,92,.08); }
+
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    padding: 46px 0;
+  }
+  .empty span { display: block; font-size: 34px; margin-bottom: 10px; }
+
+  .tip {
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .toast {
+    position: fixed; left: 50%; bottom: 34px;
+    transform: translateX(-50%) translateY(80px);
+    background: #1f2430; color: #fff;
+    font-size: 13px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    opacity: 0;
+    transition: all .25s;
+    pointer-events: none;
+    max-width: 90vw;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>智能任务管理系统</h1>
+    <p>数据实时保存在 Supabase 云端，换台设备打开也是同一份清单</p>
+  </header>
+
+  <div class="card">
+    <div class="adder">
+      <input id="title" type="text" placeholder="输入任务标题，按回车也能添加" maxlength="120" autocomplete="off" />
+      <select id="priority">
+        <option value="高">高优先级</option>
+        <option value="中" selected>中优先级</option>
+        <option value="低">低优先级</option>
+      </select>
+      <button id="addBtn" class="add">添加任务</button>
+    </div>
+
+    <div class="toolbar">
+      <div class="stats" id="stats">共 <b>0</b> 个任务 · 已完成 <b>0</b> 个 · 完成率 <b>0%</b></div>
+      <div class="filters" id="filters">
+        <button data-p="全部" class="active">全部</button>
+        <button data-p="高">高</button>
+        <button data-p="中">中</button>
+        <button data-p="低">低</button>
+      </div>
+    </div>
+
+    <ul id="list"></ul>
+    <div class="tip">任务按创建时间倒序排列，已完成的任务显示删除线</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const listEl = document.getElementById('list');
+const statsEl = document.getElementById('stats');
+const titleEl = document.getElementById('title');
+const priorityEl = document.getElementById('priority');
+const addBtn = document.getElementById('addBtn');
+let currentFilter = '全部';
+let tasks = [];
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window.__t);
+  window.__t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+async function api(url, options) {
+  const res = await fetch(url, options);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ('请求失败 ' + res.status));
+  return data;
+}
+
+function render() {
+  const shown = currentFilter === '全部' ? tasks : tasks.filter(t => t.priority === currentFilter);
+
+  listEl.innerHTML = '';
+  if (!shown.length) {
+    listEl.innerHTML = `<li class="empty"><span>🗒️</span>${currentFilter === '全部' ? '还没有任务，先添加一条试试' : '这个优先级下暂无任务'}</li>`;
+  } else {
+    shown.forEach(t => {
+      const li = document.createElement('li');
+      li.className = 'task' + (t.completed ? ' done' : '');
+      li.innerHTML = `
+        <div class="check" title="点击切换完成状态"></div>
+        <div class="title"></div>
+        <div class="badge ${t.priority}">${t.priority}</div>
+        <button class="del" title="删除任务">✕</button>`;
+      li.querySelector('.title').textContent = t.title;
+      li.querySelector('.check').onclick = () => toggle(t);
+      li.querySelector('.del').onclick = () => remove(t);
+      listEl.appendChild(li);
+    });
+  }
+
+  const total = tasks.length;
+  const done = tasks.filter(t => t.completed).length;
+  const rate = total ? Math.round((done / total) * 100) : 0;
+  statsEl.innerHTML = `共 <b>${total}</b> 个任务 · 已完成 <b>${done}</b> 个 · 完成率 <b>${rate}%</b>`;
+}
+
+async function load() {
+  try {
+    tasks = await api('/api/tasks');
+    render();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function add() {
+  const title = titleEl.value.trim();
+  if (!title) { toast('请先输入任务标题'); titleEl.focus(); return; }
+  addBtn.disabled = true;
+  try {
+    const t = await api('/api/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, priority: priorityEl.value }),
+    });
+    tasks.unshift(t);
+    titleEl.value = '';
+    titleEl.focus();
+    render();
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    addBtn.disabled = false;
+  }
+}
+
+async function toggle(t) {
+  try {
+    const updated = await api('/api/tasks/' + t.id, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ completed: !t.completed }),
+    });
+    t.completed = updated.completed;
+    render();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function remove(t) {
+  try {
+    await api('/api/tasks/' + t.id, { method: 'DELETE' });
+    tasks = tasks.filter(x => x.id !== t.id);
+    render();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+addBtn.onclick = add;
+titleEl.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+
+document.getElementById('filters').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  currentFilter = btn.dataset.p;
+  [...document.querySelectorAll('#filters button')].forEach(b => b.classList.toggle('active', b === btn));
+  render();
+});
+
+load();
+</script>
+</body>
+</html>
